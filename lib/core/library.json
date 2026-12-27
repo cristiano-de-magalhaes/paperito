@@ -1,0 +1,7 @@
+{
+  "name": "core",
+  "version": "1.0.0",
+  "description": "Paperito: hardware-independent application code, shared with the PC simulator",
+  "build": { "srcDir": ".", "flags": ["-O2", "-Wall"] },
+  "dependencies": { "mupdf": "*" }
+}

@@ -1,0 +1,6 @@
+# Standalone layout, and what M5Launcher reads to create the data partition.
+# Name,    Type, SubType,  Offset,   Size
+nvs,       data, nvs,      0x9000,   0x5000
+otadata,   data, ota,      0xe000,   0x2000
+app0,      app,  ota_0,    0x10000,  0x680000
+paperito,  data, littlefs, 0x690000, 0x200000

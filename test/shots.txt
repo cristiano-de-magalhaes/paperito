@@ -1,0 +1,86 @@
+clock 21 47
+battery 82
+shot 01-inicio
+tap 270 505
+shot 02-armazenamento
+tap 270 256
+shot 03-pastas
+tap 270 250
+shot 04-livros
+hold 270 170
+shot 05-acoes-arquivo
+pick sd/Livros/Dom Casmurro.epub
+shot 06-capa
+sleep 200
+left
+sleep 60
+idle
+shot 07-abertura
+sleep 60
+left
+sleep 50
+left
+sleep 50
+goto 120
+left
+tap 505 30
+tap 420 105
+sleep 60
+goto 310
+tap 505 30
+tap 420 105
+sleep 60
+goto 450
+left
+shot 08-leitura
+right
+tap 505 30
+shot 09-adicionar-marcador
+tap 420 105
+shot 10-pagina-marcada
+tap 30 30
+shot 11-lista-marcadores
+tap 510 35
+hold 270 400
+shot 12-menu
+tap 487 400
+tap 487 456
+tap 487 456
+tap 487 456
+tap 487 512
+tap 487 512
+tap 487 512
+shot 13-menu-outra-fonte
+tap 270 60
+shot 14-pagina-outra-fonte
+hold 270 400
+tap 270 325
+shot 15-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot 16-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+shot 17-pdf-pagina
+hold 270 400
+tap 487 740
+shot 18-pdf-menu
+tap 270 100
+shot 19-pdf-sem-bordas
+hold 270 400
+tap 487 740
+tap 270 60
+shot 20-pdf-so-texto
+tap 270 920
+shot 21-badge-vazio
+pick sd/Crachás/cracha.png
+shot 22-badge
+hold 270 400
+shot 23-badge-menu
+tap 487 774
+tap 270 100
+shot 24-badge-tela-cheia
+tap 270 400
+tap 450 920
+shot 25-utilities

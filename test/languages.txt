@@ -1,0 +1,516 @@
+clock 21 47
+battery 82
+tap 450 920
+tap 90 920
+shot en-01-inicio
+tap 270 505
+shot en-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot en-03-leitura
+tap 505 30
+shot en-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot en-05-marcadores
+tap 510 35
+hold 270 400
+shot en-06-menu
+tap 270 325
+shot en-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot en-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot en-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot en-10-erro
+tap 270 700
+tap 270 920
+shot en-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot en-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot en-13-badge-menu
+tap 510 35
+tap 450 920
+shot en-14-utilities
+tap 270 589
+shot en-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/English.epub
+sleep 60
+left
+shot en-16-guide
+tap 450 920
+tap 270 461
+shot languages
+tap 270 180
+tap 90 920
+shot pt-br-01-inicio
+tap 270 505
+shot pt-br-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot pt-br-03-leitura
+tap 505 30
+shot pt-br-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot pt-br-05-marcadores
+tap 510 35
+hold 270 400
+shot pt-br-06-menu
+tap 270 325
+shot pt-br-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot pt-br-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot pt-br-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot pt-br-10-erro
+tap 270 700
+tap 270 920
+shot pt-br-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot pt-br-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot pt-br-13-badge-menu
+tap 510 35
+tap 450 920
+shot pt-br-14-utilities
+tap 270 589
+shot pt-br-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/Português do Brasil.epub
+sleep 60
+left
+shot pt-br-16-guide
+tap 450 920
+tap 270 461
+tap 270 256
+tap 90 920
+shot es-01-inicio
+tap 270 505
+shot es-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot es-03-leitura
+tap 505 30
+shot es-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot es-05-marcadores
+tap 510 35
+hold 270 400
+shot es-06-menu
+tap 270 325
+shot es-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot es-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot es-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot es-10-erro
+tap 270 700
+tap 270 920
+shot es-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot es-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot es-13-badge-menu
+tap 510 35
+tap 450 920
+shot es-14-utilities
+tap 270 589
+shot es-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/Español.epub
+sleep 60
+left
+shot es-16-guide
+tap 450 920
+tap 270 461
+tap 270 332
+tap 90 920
+shot it-01-inicio
+tap 270 505
+shot it-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot it-03-leitura
+tap 505 30
+shot it-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot it-05-marcadores
+tap 510 35
+hold 270 400
+shot it-06-menu
+tap 270 325
+shot it-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot it-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot it-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot it-10-erro
+tap 270 700
+tap 270 920
+shot it-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot it-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot it-13-badge-menu
+tap 510 35
+tap 450 920
+shot it-14-utilities
+tap 270 589
+shot it-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/Italiano.epub
+sleep 60
+left
+shot it-16-guide
+tap 450 920
+tap 270 461
+tap 270 408
+tap 90 920
+shot de-01-inicio
+tap 270 505
+shot de-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot de-03-leitura
+tap 505 30
+shot de-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot de-05-marcadores
+tap 510 35
+hold 270 400
+shot de-06-menu
+tap 270 325
+shot de-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot de-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot de-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot de-10-erro
+tap 270 700
+tap 270 920
+shot de-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot de-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot de-13-badge-menu
+tap 510 35
+tap 450 920
+shot de-14-utilities
+tap 270 589
+shot de-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/Deutsch.epub
+sleep 60
+left
+shot de-16-guide
+tap 450 920
+tap 270 461
+tap 270 484
+tap 90 920
+shot ja-01-inicio
+tap 270 505
+shot ja-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot ja-03-leitura
+tap 505 30
+shot ja-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot ja-05-marcadores
+tap 510 35
+hold 270 400
+shot ja-06-menu
+tap 270 325
+shot ja-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot ja-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot ja-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot ja-10-erro
+tap 270 700
+tap 270 920
+shot ja-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot ja-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot ja-13-badge-menu
+tap 510 35
+tap 450 920
+shot ja-14-utilities
+tap 270 589
+shot ja-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/日本語.epub
+sleep 60
+left
+shot ja-16-guide
+tap 450 920
+tap 270 461
+tap 270 560
+tap 90 920
+shot zh-cn-01-inicio
+tap 270 505
+shot zh-cn-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot zh-cn-03-leitura
+tap 505 30
+shot zh-cn-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot zh-cn-05-marcadores
+tap 510 35
+hold 270 400
+shot zh-cn-06-menu
+tap 270 325
+shot zh-cn-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot zh-cn-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot zh-cn-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot zh-cn-10-erro
+tap 270 700
+tap 270 920
+shot zh-cn-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot zh-cn-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot zh-cn-13-badge-menu
+tap 510 35
+tap 450 920
+shot zh-cn-14-utilities
+tap 270 589
+shot zh-cn-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/简体中文.epub
+sleep 60
+left
+shot zh-cn-16-guide
+tap 450 920
+tap 270 461
+tap 270 636
+tap 90 920
+shot ko-01-inicio
+tap 270 505
+shot ko-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot ko-03-leitura
+tap 505 30
+shot ko-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot ko-05-marcadores
+tap 510 35
+hold 270 400
+shot ko-06-menu
+tap 270 325
+shot ko-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot ko-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot ko-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot ko-10-erro
+tap 270 700
+tap 270 920
+shot ko-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot ko-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot ko-13-badge-menu
+tap 510 35
+tap 450 920
+shot ko-14-utilities
+tap 270 589
+shot ko-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/한국어.epub
+sleep 60
+left
+shot ko-16-guide
+tap 450 920
+tap 270 461
+tap 270 712
+tap 90 920
+shot ru-01-inicio
+tap 270 505
+shot ru-02-armazenamento
+tap 510 35
+pick sd/Livros/Dom Casmurro.epub
+goto 310
+left
+sleep 60
+idle
+shot ru-03-leitura
+tap 505 30
+shot ru-04-marcador
+tap 420 105
+sleep 60
+goto 450
+left
+idle
+tap 30 30
+shot ru-05-marcadores
+tap 510 35
+hold 270 400
+shot ru-06-menu
+tap 270 325
+shot ru-07-sumario
+tap 510 35
+hold 270 400
+tap 440 325
+shot ru-08-ir-para
+tap 510 35
+pick sd/Manuais/Manual técnico.pdf
+hold 270 400
+shot ru-09-menu-pdf
+tap 510 35
+pick sd/Livros/vazio.epub
+shot ru-10-erro
+tap 270 700
+tap 270 920
+shot ru-11-badge-vazio
+pick sd/Crachás/zerado.png
+shot ru-12-badge-erro
+pick sd/Crachás/cracha.png
+hold 270 400
+shot ru-13-badge-menu
+tap 510 35
+tap 450 920
+shot ru-14-utilities
+tap 270 589
+shot ru-15-teste-sd
+tap 270 700
+pick int/Paperito Guide/Русский.epub
+sleep 60
+left
+shot ru-16-guide
+tap 450 920
+stats
