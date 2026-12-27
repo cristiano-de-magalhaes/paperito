@@ -1,3 +1,5 @@
+![Paperito: leitor de livros e crachá digital para o M5Stack PaperS3](images/cover.png)
+
 # Paperito 0.2.0
 
 Por Cristiano de Magalhães, github.com/cristiano-de-magalhaes
@@ -6,9 +8,15 @@ Leitor de livros e crachá digital para o M5Stack PaperS3, compatível com o M5L
 
 **Estado:** a versão 0.1.2 funcionou em um PaperS3 real. A 0.2.0, com nove idiomas, foi conferida em um simulador e no emulador do ESP32-S3, ainda não no aparelho.
 
+## Telas
+
+![Leitura, menu, marcadores e crachá](images/screens.png)
+
 ## Idiomas
 
 O app começa em inglês. Em **utilities**, toque em **Language** e escolha: English, Português do Brasil, Español, Italiano, Deutsch, 日本語, 简体中文, 한국어 ou Русский. A escolha fica guardada. Os textos estão em `lib/core/i18n.cpp`, e `python3 test/check_i18n.py` acusa qualquer texto sem tradução.
+
+![Menu do app nos nove idiomas e lista de idiomas](images/languages.png)
 
 ## Instalar
 
