@@ -6,7 +6,7 @@ Por Cristiano de Magalhães, github.com/cristiano-de-magalhaes
 
 Leitor de livros e crachá digital para o M5Stack PaperS3, compatível com o M5Launcher.
 
-**Estado:** a versão 0.1.2 funcionou em um PaperS3 real. A 0.2.0, com nove idiomas, foi conferida em um simulador e no emulador do ESP32-S3, ainda não no aparelho.
+**Estado:** a versão 0.2.0, com nove idiomas, funcionou em um PaperS3 real.
 
 ## Telas
 
