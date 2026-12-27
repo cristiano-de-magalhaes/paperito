@@ -13,6 +13,8 @@ class TextBook : public Book {
   std::vector<uint32_t> cut;     // section starts, last = size
   std::string dir;
   std::map<std::string, std::pair<size_t, size_t>> bin;  // FB2 pictures (base64)
+  std::string coverRef;
+  std::unique_ptr<ByteSrc> cover() override { return coverRef.empty() ? nullptr : resource(0, coverRef); }
   int spineCount() override { return cut.size() - 1; }
   uint32_t spineSize(int i) override { return cut[i + 1] - cut[i]; }
   std::string spineHtml(int i) override { return html.substr(cut[i], cut[i + 1] - cut[i]); }
@@ -133,7 +135,7 @@ std::unique_ptr<Book> openText(const std::string &path, std::string &err) {
   b->cut.push_back(0);
   bool fb2 = ext == "fb2";
   size_t lastCut = 0, bodyEnd = h.size();
-  int sect = 0; bool inTitle = false, meta = false; std::string text, field; int titleSec = 0;
+  int sect = 0; bool inTitle = false, meta = false, inCover = false; std::string text, field; int titleSec = 0;
   HtmlScan s(h.data(), 0, h.size());
   while (auto k = s.next()) {
     const Tag &t = s.tag;
@@ -147,6 +149,8 @@ std::unique_ptr<Book> openText(const std::string &path, std::string &err) {
         b->bin[t.attr("id")] = {t.end, e};
         bodyEnd = std::min(bodyEnd, t.begin);
       }
+      if (t.name == "coverpage") inCover = !t.close;
+      if (inCover && t.name == "image" && b->coverRef.empty()) for (const char *a : {"l:href", "xlink:href", "href"}) if (b->coverRef.empty()) b->coverRef = t.attr(a);
       if (t.name == "body" && !t.close && b->cut.size() == 1 && t.begin) { b->cut.push_back(t.begin); lastCut = t.begin; }
       if (t.name == "book-title" || t.name == "last-name" || t.name == "first-name" || t.name == "lang") {
         if (!t.close) { meta = true; text.clear(); }

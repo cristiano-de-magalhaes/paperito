@@ -48,7 +48,7 @@ shot en-13-badge-menu
 tap 510 35
 tap 450 920
 shot en-14-utilities
-tap 270 589
+tap 270 555
 shot en-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/English.epub
@@ -106,7 +106,7 @@ shot pt-br-13-badge-menu
 tap 510 35
 tap 450 920
 shot pt-br-14-utilities
-tap 270 589
+tap 270 555
 shot pt-br-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/Português do Brasil.epub
@@ -163,7 +163,7 @@ shot es-13-badge-menu
 tap 510 35
 tap 450 920
 shot es-14-utilities
-tap 270 589
+tap 270 555
 shot es-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/Español.epub
@@ -220,7 +220,7 @@ shot it-13-badge-menu
 tap 510 35
 tap 450 920
 shot it-14-utilities
-tap 270 589
+tap 270 555
 shot it-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/Italiano.epub
@@ -277,7 +277,7 @@ shot de-13-badge-menu
 tap 510 35
 tap 450 920
 shot de-14-utilities
-tap 270 589
+tap 270 555
 shot de-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/Deutsch.epub
@@ -334,7 +334,7 @@ shot ja-13-badge-menu
 tap 510 35
 tap 450 920
 shot ja-14-utilities
-tap 270 589
+tap 270 555
 shot ja-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/日本語.epub
@@ -391,7 +391,7 @@ shot zh-cn-13-badge-menu
 tap 510 35
 tap 450 920
 shot zh-cn-14-utilities
-tap 270 589
+tap 270 555
 shot zh-cn-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/简体中文.epub
@@ -448,7 +448,7 @@ shot ko-13-badge-menu
 tap 510 35
 tap 450 920
 shot ko-14-utilities
-tap 270 589
+tap 270 555
 shot ko-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/한국어.epub
@@ -505,7 +505,7 @@ shot ru-13-badge-menu
 tap 510 35
 tap 450 920
 shot ru-14-utilities
-tap 270 589
+tap 270 555
 shot ru-15-teste-sd
 tap 270 700
 pick int/Paperito Guide/Русский.epub

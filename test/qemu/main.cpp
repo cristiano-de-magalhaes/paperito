@@ -47,7 +47,7 @@ static void run(void *) {
     std::string p = "/sd/" + x, err; if (!isBookFile(x) && !isBadgeFile(x)) continue;
     uint8_t h[8] = {}; { FileSrc f(p); size_t g = f.read(h, 8); Serial.printf("\n%s: %lld B, read %u: %02x %02x %02x %02x\n", x.c_str(), (long long)fileSize(p), (unsigned)g, h[0], h[1], h[2], h[3]); }
     uint32_t t = nowMs();
-    if (isBookFile(x)) { bool ok = a.reader.open(p, err); if (ok) { a.reader.page(); a.reader.turn(1); a.reader.page(); }
+    if (isBookFile(x)) { bool ok = a.reader.open(p, err); if (ok) { a.reader.page(); a.reader.turn(1); a.reader.page(); if (!a.reader.book->paged()) { auto c = a.reader.book->cover(); if (!c) c = a.reader.book->firstPicture(); ImageInfo i{}; Bitmap b; uint32_t t1 = nowMs(); bool good = c && imageSize(*c, i) && imageDecode(*c, 540, 860, b); Serial.printf("  COVER %s: %dx%d (%u ms)\n", good ? "OK" : "none", i.w, i.h, (unsigned)(nowMs() - t1)); } }
       Serial.printf("  BOOK %s: %s %s (%u ms)\n", ok ? "OK" : "FAIL", ok ? a.reader.book->title.c_str() : "", err.c_str(), (unsigned)(nowMs() - t)); a.reader.close(); }
     else { FileSrc f(p); ImageInfo i{}; Bitmap b; bool s = imageSize(f, i), ok = s && imageDecode(f, 540, 896, b, &err); Serial.printf("  IMAGE %s: %dx%d %s (%u ms)\n", ok ? "OK" : "FAIL", i.w, i.h, err.c_str(), (unsigned)(nowMs() - t)); }
   }

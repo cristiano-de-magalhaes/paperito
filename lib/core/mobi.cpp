@@ -97,6 +97,8 @@ class Mobi : public Book {
   int comp = 1, nrec = 0, cp = 65001, version = 6;
   uint32_t textLen = 0, extra = 0;
   int firstImg = 0;
+  uint32_t coverAt = 0xffffffff;   // from the first picture
+  std::unique_ptr<ByteSrc> cover() override { return coverAt < 65536 ? resource(0, "rec:" + std::to_string(coverAt + 1)) : nullptr; }
   std::unique_ptr<Huff> huff;
   // KF7: evenly cut text; KF8: skeleton files
   struct Part { uint32_t begin, end; };
@@ -285,6 +287,7 @@ class Mobi : public Book {
             if (t == 100) author += (author.empty() ? "" : ", ") + conv(v);
             else if (t == 503) title = conv(v);
             else if (t == 524) lang = v;
+            else if (t == 201 && l == 12) coverAt = B32((const uint8_t *)v.data());
             else if (t == 121 && l == 12) boundary = B32((const uint8_t *)v.data());
             i += l;
           }

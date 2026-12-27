@@ -29,6 +29,8 @@ class Book {
   virtual uint32_t spineSize(int i) = 0;                 // relative weight, in bytes
   virtual std::string spineHtml(int i) = 0;              // UTF-8
   virtual std::unique_ptr<ByteSrc> resource(int spine, const std::string &path) { return nullptr; }
+  virtual std::unique_ptr<ByteSrc> cover() { return nullptr; }     // the picture the file declares as its cover
+  std::unique_ptr<ByteSrc> firstPicture();                         // the one that opens the text
   LinkTarget target(int spine, const std::string &href);
   virtual LinkTarget inside(int spine, const std::string &href) { return {}; }   // links within the book
   virtual bool resolve(TocItem &t, const std::string &html) { return true; }  // late lookup of anchors

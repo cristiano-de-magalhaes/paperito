@@ -37,6 +37,21 @@ LinkTarget Book::target(int spine, const std::string &href0) {
   return t;
 }
 
+std::unique_ptr<ByteSrc> Book::firstPicture() {
+  for (int s = 0; s < std::min(2, spineCount()); s++) {
+    if (spineSize(s) > 300000) break;
+    std::string h = spineHtml(s);
+    HtmlScan sc(h.data(), 0, h.size());
+    while (auto k = sc.next()) if (k == HtmlScan::TAG && (sc.tag.name == "img" || sc.tag.name == "image")) {
+      std::string p;
+      for (const char *a : {"src", "xlink:href", "l:href", "href"}) if (p.empty()) p = sc.tag.attr(a);
+      if (p.empty() && !sc.tag.attr("recindex").empty()) p = "rec:" + sc.tag.attr("recindex");
+      if (auto r = p.empty() ? nullptr : resource(s, p)) return r;
+    }
+  }
+  return nullptr;
+}
+
 namespace {
 class Epub : public Book {
  public:
@@ -44,6 +59,9 @@ class Epub : public Book {
   struct Item { std::string path; int entry; };
   std::vector<Item> spine;
   std::map<int, std::string> anchors;  // toc index -> fragment id
+
+  int coverEntry = -1;
+  std::unique_ptr<ByteSrc> cover() override { return zip.stream(coverEntry); }
 
   int spineCount() override { return spine.size(); }
   uint32_t spineSize(int i) override { return zip.entries[spine[i].entry].size; }
@@ -99,7 +117,7 @@ std::unique_ptr<Book> openEpub(const std::string &path, std::string &err) {
   std::string opf = toUtf8(z.read(opfPath));
   if (opf.empty()) { err = tr("Este EPUB não tem um índice de conteúdo válido."); return nullptr; }
 
-  std::string dir = dirName(opfPath), ncx, nav, text, in, ncxId;
+  std::string dir = dirName(opfPath), ncx, nav, text, in, coverId, coverPath;
   struct M { std::string href, type; };
   std::map<std::string, M> man;
   std::vector<std::string> css;
@@ -119,11 +137,19 @@ std::unique_ptr<Book> openEpub(const std::string &path, std::string &err) {
       M m{joinPath(dir, t.attr("href")), t.attr("media-type")};
       std::string id = t.attr("id");
       if (t.attr("properties").find("nav") != std::string::npos) nav = m.href;
+      if ((" " + t.attr("properties") + " ").find(" cover-image ") != std::string::npos) coverPath = m.href;
       if (m.type == "text/css") css.push_back(m.href);
       if (m.type == "application/x-dtbncx+xml") ncx = m.href;
       man[id] = m;
-    } else if (t.name == "itemref" && !t.close) order.push_back(t.attr("idref"));
+    } else if (t.name == "meta" && t.attr("name") == "cover") coverId = t.attr("content");
+    else if (t.name == "itemref" && !t.close) order.push_back(t.attr("idref"));
   }
+  if (coverPath.empty()) {
+    auto it = man.find(coverId);
+    if (it != man.end()) coverPath = it->second.href;
+    else for (auto &m : man) if (!m.second.type.compare(0, 6, "image/") && lower(m.first).find("cover") != std::string::npos) coverPath = m.second.href;
+  }
+  if (!coverPath.empty()) b->coverEntry = z.find(coverPath);
   for (auto &id : order) {
     auto it = man.find(id);
     int e = it == man.end() ? -1 : z.find(it->second.href);

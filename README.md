@@ -1,12 +1,12 @@
 ![Paperito: leitor de livros e crachá digital para o M5Stack PaperS3](images/cover.png)
 
-# Paperito 0.3.0
+# Paperito 0.4.0
 
 Por Cristiano de Magalhães, github.com/cristiano-de-magalhaes
 
 Leitor de livros e crachá digital para o M5Stack PaperS3, compatível com o M5Launcher.
 
-**Estado:** a versão 0.3.0, com preferências no cartão SD e links, funcionou em um PaperS3 real.
+**Estado:** a versão 0.4.0, que desliga com a capa do livro na tela, funcionou em um PaperS3 real.
 
 ## Telas
 
@@ -58,6 +58,12 @@ O aparelho regrava os arquivos, então comentários acrescentados à mão se per
 Os links aparecem sublinhados. Os que levam a outro ponto do livro mostram a página de destino, e depois a linha de estatísticas vira **Voltar à página**. Os de internet abrem um QR code para o celular, porque o app não tem navegador.
 
 ![Confirmação de links, volta à página e QR code](images/links.png)
+
+## Desligar com a capa
+
+Em **utilities**, **Desligar com a capa do livro** deixa na tela a capa do livro aberto e, no rodapé, as estatísticas de leitura. Em PDF, usa a primeira página. Um livro sem capa recebe uma simples, com título e autor. Ligado ao USB, o aparelho não desliga de fato: a capa fica até o próximo toque.
+
+![Botão, capa com estatísticas e capa simples](images/power-off-cover.png)
 
 ## Formatos
 

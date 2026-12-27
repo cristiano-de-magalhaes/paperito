@@ -46,6 +46,13 @@ static void icRibbon(Canvas &c, int x, int y, int w, int h, uint8_t k) {
 static void arrow(Canvas &c, int cx, int cy, int s, int dir, uint8_t k) { c.line(cx - dir * s / 2, cy - s, cx + dir * s / 2, cy, 3.5f, k); c.line(cx + dir * s / 2, cy, cx - dir * s / 2, cy + s, 3.5f, k); }
 static void icX(Canvas &c, int cx, int cy, int s, uint8_t k) { c.line(cx - s, cy - s, cx + s, cy + s, 3, k); c.line(cx - s, cy + s, cx + s, cy - s, 3, k); }
 
+static std::string shorten(const std::string &s, size_t max) {   // an address may be endless
+  if (s.size() <= max) return s;
+  size_t n = max;
+  while (n && ((uint8_t)s[n] & 0xc0) == 0x80) n--;
+  return s.substr(0, n) + "…";
+}
+
 static std::string dur(int min) {
   if (min < 60) return (min < 1 ? "<" : "") + tr("%1 min", std::max(min, 1));
   char m[4];
@@ -78,20 +85,24 @@ void App::begin(uint8_t *fb) {
 void App::beforeSleep() { reader.saveIfDirty(); set.save(); }
 
 void App::tick() {
-  if (set.tab || modal != NONE || !reader.isOpen()) return;
+  if (resting || set.tab || modal != NONE || !reader.isOpen()) return;
   Clock c = platClock();
   if (!c.valid || c.minute == shownMinute) return;
-  drawStats();
+  drawStats(STATS.y);
   show({360, STATS.y + 40, 180, STATS_H - 40});
 }
 
-void App::powerDown() {
+void App::powerDown(bool cover) {
+  if (resting) { platPowerOff(); return; }                   // the picture is already there
   modal = NONE;
   barsShown = false;
+  if (cover) { toast(tr("Carregando…")); set.tab = 0; }        // it wakes up in the book
   beforeSleep();
   hits.clear();
   cv.fill(ALL, PAPER);
-  if (set.tab == 1 && !set.badge.empty()) drawBadge();       // nothing but the badge stays on the panel
+  bool picture = cover || (set.tab == 1 && !set.badge.empty());
+  if (cover) drawCover();
+  else if (picture) drawBadge();                             // nothing but the badge stays on the panel
   else {
     draw();
     cv.fill(TABS, PAPER);
@@ -100,7 +111,32 @@ void App::powerDown() {
   }
   show(ALL, Refresh::CLEAN);
   platPowerOff();
-  draw(Refresh::CLEAN);                                      // still here: running on USB power
+  // still here: running on USB power
+  resting = picture;
+  if (!resting) draw(Refresh::CLEAN);
+}
+
+void App::drawCover() {
+  constexpr int FOOT = STATS_H + 8, H = SCREEN_H - FOOT;
+  Bitmap b;
+  if (reader.book->paged()) { if (!reader.book->renderPage(0, b, SCREEN_W, H, false)) b.w = 0; }
+  else for (bool declared : {true, false}) {
+    auto s = declared ? reader.book->cover() : reader.book->firstPicture();
+    ImageInfo i;
+    if (b.w || !s || !imageSize(*s, i) || i.w < 100 || i.h < 100) continue;
+    float k = std::min((float)SCREEN_W / i.w, (float)H / i.h);
+    if (!imageDecode(*s, i.w * k + .5f, i.h * k + .5f, b)) b.w = 0;
+  }
+  if (b.w) blit(cv, b, (SCREEN_W - b.w) / 2, (H - b.h) / 2);
+  else {                                                     // a plain cover for a book without one
+    cv.roundFrame({24, 24, SCREEN_W - 48, H - 40}, 14, INK, PAPER, 4);
+    cv.roundFrame({36, 36, SCREEN_W - 72, H - 64}, 8, INK, PAPER, 1);
+    std::string t = reader.book->title.empty() ? baseName(reader.path) : reader.book->title;
+    int h = uiParagraph(cv, {70, 250, SCREEN_W - 140, 0}, shorten(t, 160), 44, ST_BOLD, CENTER);
+    cv.fill({SCREEN_W / 2 - 50, 250 + h + 24, 100, 3}, INK);
+    uiParagraph(cv, {70, 250 + h + 50, SCREEN_W - 140, 0}, shorten(reader.book->author, 120), 28, ST_REG, CENTER, DARK);
+  }
+  drawStats(H + 2, false);
 }
 
 void App::toast(const std::string &s) {
@@ -114,6 +150,7 @@ void App::message(const std::string &t, const std::string &b) { msgTitle = t; ms
 // ---------------------------------------------------------------- touch
 void App::touch(Touch t, int x, int y) {
   lastTouch = nowMs();
+  if (resting) { resting = false; draw(Refresh::CLEAN); return; }
   if (t == Touch::TAP) {
     for (int i = (int)hits.size() - 1; i >= 0; i--)
       if (hits[i].r.has(x, y)) { auto f = hits[i].f; if (f) f(); return; }
@@ -169,6 +206,7 @@ void App::turnPage(int dir) {
 bool App::idle() {
   uint32_t quiet = nowMs() - lastTouch;
   if (quiet < 700) return true;
+  if (resting) return false;
   if (prefsAt != lastTouch) { prefsAt = lastTouch; set.savePrefs(); }   // before anything long: the side button cuts the power
   if (modal != NONE) return quiet < 3000;
   if (set.tab == 0 && reader.isOpen()) {
@@ -263,11 +301,11 @@ void App::drawReader() {
   const Bitmap &b = reader.page();
   blit(cv, b, (PAGE.w - b.w) / 2, (PAGE.h - b.h) / 2);
   if (reader.findMark() >= 0) icRibbon(cv, SCREEN_W - 38, 0, 28, 20, INK);
-  drawStats();
+  drawStats(STATS.y);
 }
 
-void App::drawStats() {
-  Rect s = STATS;
+void App::drawStats(int top, bool live) {
+  Rect s = {0, top, SCREEN_W, STATS_H};
   cv.fill(s, PAPER);
   int pm = reader.permille(), n = reader.pageNumber(), t = reader.pageTotal(), left = reader.chapterLeft();
   // progress bar, one tick per chapter
@@ -281,14 +319,14 @@ void App::drawStats() {
   uiText(cv, {SCREEN_W - 72, s.y + 14, 60, 30}, pct, 21, ST_BOLD, RIGHT);
   if (!ch.empty()) uiText(cv, {256, s.y + 14, 206, 30}, ch, 19, ST_REG, RIGHT, DARK);
   std::string l2 = tr("Hoje %1 · faltam %2", dur(set.daySecs / 60), dur(reader.minutesLeft()));
-  if (!backs.empty()) l2 = "‹ " + tr("Voltar à página %1", reader.pageAt(backs.back()));
+  if (live && !backs.empty()) l2 = "‹ " + tr("Voltar à página %1", reader.pageAt(backs.back()));
   else if (left > 0) l2 += tr(" · %1 pág. no cap.", left); else if (!left) l2 += tr(" · fim do capítulo");
   Clock c = platClock();
   int bat = platBattery();
   std::string rt;
-  if (c.valid) { char b[8]; snprintf(b, sizeof b, "%02d:%02d", c.hour, c.minute); rt = b; shownMinute = c.minute; }
+  if (live && c.valid) { char b[8]; snprintf(b, sizeof b, "%02d:%02d", c.hour, c.minute); rt = b; shownMinute = c.minute; }
   int rx = SCREEN_W - 12;
-  if (bat >= 0) {
+  if (live && bat >= 0) {
     Rect k = {rx - 30, s.y + 49, 27, 14};
     cv.roundFrame(k, 3, INK, PAPER); cv.fill({k.x + k.w, k.y + 4, 3, 6}, INK);
     cv.fill({k.x + 4, k.y + 4, (k.w - 8) * bat / 100, k.h - 8}, INK);
@@ -296,7 +334,7 @@ void App::drawStats() {
   }
   int cw = rt.empty() ? 0 : textWidth(FONT_UI, ST_REG, 19, rt.data(), rt.size());
   if (cw) uiText(cv, {rx - cw, s.y + 42, cw + 2, 28}, rt, 19);
-  uiText(cv, {12, s.y + 42, rx - cw - 24, 28}, l2, 19, backs.empty() ? ST_REG : ST_BOLD, LEFT, INK);
+  uiText(cv, {12, s.y + 42, rx - cw - 24, 28}, l2, 19, live && !backs.empty() ? ST_BOLD : ST_REG, LEFT, INK);
 }
 
 // ---------------------------------------------------------------- widgets
@@ -679,13 +717,6 @@ void App::goBack() {
   draw();
 }
 
-static std::string shorten(const std::string &s, size_t max) {   // an address may be endless
-  if (s.size() <= max) return s;
-  size_t n = max;
-  while (n && ((uint8_t)s[n] & 0xc0) == 0x80) n--;
-  return s.substr(0, n) + "…";
-}
-
 void App::drawLink() {
   cv.dim({0, 0, SCREEN_W, SCREEN_H - TAB_H});
   hit(ALL, [this] { closeModal(); });
@@ -915,7 +946,10 @@ void App::drawUtilities() {
   arrow(cv, 492, y - 29, 8, 1, INK);
   if (modal != NONE) return;
   hit({0, y - 58, SCREEN_W, 58}, [this] { openModal(LANGUAGE); });
-  if (!sdRoot().empty()) button({40, 556, 460, 66}, tr("Testar cartão SD"), [this] { testSd(); }, false, 25);
-  button({40, 640, 460, 66}, tr("Reiniciar (volta ao M5Launcher)"), [this] { beforeSleep(); toast(tr("Reiniciando…")); platRestart(); }, false, 25);
-  button({40, 724, 460, 66}, tr("Desligar"), [this] { powerDown(); }, false, 25);
+  if (!sdRoot().empty()) button({40, 524, 460, 66}, tr("Testar cartão SD"), [this] { testSd(); }, false, 25);
+  button({40, 604, 460, 66}, tr("Reiniciar (volta ao M5Launcher)"), [this] { beforeSleep(); toast(tr("Reiniciando…")); platRestart(); }, false, 25);
+  button({40, 684, 460, 66}, tr("Desligar com a capa do livro"), [this] {
+    if (reader.isOpen()) powerDown(true); else message(tr("Nenhum livro aberto"), tr("Abra um livro no e-reader para usar a capa dele."));
+  }, false, 25);
+  button({40, 764, 460, 66}, tr("Desligar"), [this] { powerDown(); }, false, 25);
 }

@@ -1,0 +1,115 @@
+clock 21 47
+tap 450 920
+shot 00-util
+tap 270 717
+shot 01-nobook
+tap 270 700
+tap 90 920
+pick sd/Livros/Dom Casmurro.epub
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 02
+idle
+tap 300 300
+tap 90 920
+pick sd/casmurro.azw3
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 03
+idle
+tap 300 300
+tap 90 920
+pick sd/cubas.mobi
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 04
+idle
+tap 300 300
+tap 90 920
+pick sd/cubas-old.mobi
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 05
+idle
+tap 300 300
+tap 90 920
+pick sd/casmurro.fb2
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 06
+idle
+tap 300 300
+tap 90 920
+pick sd/manual.pdf
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 07
+idle
+tap 300 300
+tap 90 920
+pick sd/links.epub
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 08
+idle
+tap 300 300
+tap 90 920
+pick sd/conto.html
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 09
+idle
+tap 300 300
+tap 90 920
+pick sd/casmurro-latin1.txt
+sleep 40
+left
+sleep 50
+left
+idle
+tap 450 920
+tap 270 717
+shot 10
+idle
+tap 300 300
+shot 99-after

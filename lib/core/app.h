@@ -14,7 +14,7 @@ class App {
   bool idle();                        // background work; false when the device may sleep
   void beforeSleep();                 // save everything
   void tick();                        // called about once a minute: keeps the clock right
-  void powerDown();                   // leaves the page or the badge on the panel
+  void powerDown(bool cover = false); // leaves the page, the badge or the cover of the book on the panel
   void pickFile(const std::string &p) { pickBadge = set.tab == 1; pick(p); }   // simulator
   int sleepMinutes() const { return set.sleepMin; }
   Settings set;
@@ -28,6 +28,7 @@ class App {
   std::vector<Hit> hits;              // rebuilt by every draw, last one wins
   int partTurns = 0;
   uint32_t lastTouch = 0, prefsAt = 0;
+  bool resting = false;               // "off" on USB power: the picture stays until a touch
   int shownMinute = -1;
   bool numbersStale = false;
   bool barsShown = false;             // full-screen badge with the tabs brought back by a tap
@@ -44,8 +45,9 @@ class App {
 
   void drawTabs();
   void drawReader();
-  void drawStats();
+  void drawStats(int y, bool live = true);   // live: with the clock, the battery and the way back
   void drawBadge();
+  void drawCover();
   void drawUtilities();
   void drawLanguages();
   void testSd();
