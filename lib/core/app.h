@@ -22,12 +22,12 @@ class App {
   Canvas cv;
 
  private:
-  enum Modal { NONE, MENU, FILES, FILE_ACT, MARK_POP, MARKS, TOC, GOTO, MSG, BADGE_MENU, ASK, LANGUAGE };
+  enum Modal { NONE, MENU, FILES, FILE_ACT, MARK_POP, MARKS, TOC, GOTO, MSG, BADGE_MENU, ASK, LANGUAGE, LINK, QR };
   Modal modal = NONE;
   struct Hit { Rect r; std::function<void()> f; };
   std::vector<Hit> hits;              // rebuilt by every draw, last one wins
   int partTurns = 0;
-  uint32_t lastTouch = 0;
+  uint32_t lastTouch = 0, prefsAt = 0;
   int shownMinute = -1;
   bool numbersStale = false;
   bool barsShown = false;             // full-screen badge with the tabs brought back by a tap
@@ -59,6 +59,8 @@ class App {
   void drawGoto();
   void drawMsg();
   void drawAsk();
+  void drawLink();
+  void drawQr();
 
   void header(Rect box, const std::string &title);
   void button(Rect r, const std::string &s, std::function<void()> f, bool solid = false, int size = 24);
@@ -77,6 +79,14 @@ class App {
   std::string actFile;
   void listDir(const std::string &d);
   void pick(const std::string &p);
+
+  // links
+  LinkTarget link;
+  std::vector<Pos> backs;             // where the followed links were
+  int backTurns = 0;
+  void openLink(const std::string &href);
+  void followLink();
+  void goBack();
 
   int listPage = 0, gotoVal = 0;
   std::string msgTitle, msgBody;

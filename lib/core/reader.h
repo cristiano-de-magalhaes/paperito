@@ -21,10 +21,20 @@ struct Settings {
   bool badgeFill = false, badgeFull = false;
   std::string day;            // statistics of the day
   int daySecs = 0, dayPages = 0;
+  // <root>/paperito_cnfg/settings.toml holds the preferences, state.toml where things were left. The root is the
+  // card's, so that both outlive a new installation; a copy in the internal memory serves when the card is out.
   void load();
-  void save() const;
+  void save();                // writes only what changed
+  void savePrefs();
+  bool adoptCard();           // true when a card that arrived later brought its own preferences
+ private:
+  bool onCard = false;
+  std::string prefsWritten, stateWritten;
+  std::string prefs() const, state() const;
+  bool read(const std::string &root);
 };
-std::string stateDir();       // internal memory, or the card when there is none
+std::string stateDir();       // caches: internal memory, or the card when there is none
+std::string configDir();      // paperito_cnfg on the card, or in the internal memory when there is none
 
 struct Pos { int spine = 0; uint32_t off = 0; };
 struct Mark { Pos pos; int permille; std::string date, snippet; };
@@ -44,8 +54,10 @@ class Reader {
   void go(Pos p);
   void goPermille(int v);
   void goToc(int i);
+  std::string linkAt(int x, int y) const;   // address of the link at a point of the content area, "" if none
 
-  std::string chapter() const;
+  std::string chapter() const { return chapterAt(pos); }
+  std::string chapterAt(Pos p) const;
   int permille() const;
   int pageNumber() const;               // 1-based, over the whole book
   int pageTotal() const;
@@ -93,7 +105,8 @@ class Reader {
   void locate();                              // spine/chunk/page from pos
   int est(int spine) const;                   // pages in a spine item, known or estimated
   void setPos();
-  std::string stateFile() const;
+  std::string bookKey() const;
+  bool loadLegacy(const std::string &file);
   void loadState();
   void saveState();
   void loadCounts();

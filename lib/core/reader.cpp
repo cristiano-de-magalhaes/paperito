@@ -1,6 +1,7 @@
 #include "i18n.h"
 #include "reader.h"
 #include "plat.h"
+#include "toml.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -24,42 +25,134 @@ template <class F> static void eachLine(const std::string &s, F f) {
   }
 }
 
-void Settings::load() {
+// Up to 0.2.0 everything was in one file of the internal memory.
+static void loadLegacySettings(Settings &s) {
   eachLine(readFile(stateDir() + "/settings.txt"), [&](const std::string &k, const std::string &v) {
     int n = atoi(v.c_str());
-    if (k == "font") font = v; else if (k == "size") size = std::clamp(n, 18, 60); else if (k == "line") line = std::clamp(n, 100, 220);
-    else if (k == "para") para = std::clamp(n, 0, 200); else if (k == "indent") indent = std::clamp(n, 0, 400);
-    else if (k == "margin") marginMm = std::clamp(n, 1, 8); else if (k == "justify") justify = n; else if (k == "hyphen") hyphen = n;
-    else if (k == "pdfview") pdfView = std::clamp(n, 0, 2); else if (k == "clean") cleanEvery = std::clamp(n, 1, 50); else if (k == "sleep") sleepMin = std::max(0, n);
-    else if (k == "tab") tab = std::clamp(n, 0, 2); else if (k == "book") book = v; else if (k == "recent") recent.push_back(v);
-    else if (k == "badge") badge = v; else if (k == "badgepage") badgePage = std::max(0, n); else if (k == "badgerot") badgeRot = n & 3;
-    else if (k == "badgefill") badgeFill = n; else if (k == "badgefull") badgeFull = n;
+    if (k == "font") s.font = v; else if (k == "size") s.size = std::clamp(n, 18, 60); else if (k == "line") s.line = std::clamp(n, 100, 220);
+    else if (k == "para") s.para = std::clamp(n, 0, 200); else if (k == "indent") s.indent = std::clamp(n, 0, 400);
+    else if (k == "margin") s.marginMm = std::clamp(n, 1, 8); else if (k == "justify") s.justify = n; else if (k == "hyphen") s.hyphen = n;
+    else if (k == "pdfview") s.pdfView = std::clamp(n, 0, 2); else if (k == "clean") s.cleanEvery = std::clamp(n, 1, 50); else if (k == "sleep") s.sleepMin = std::max(0, n);
+    else if (k == "tab") s.tab = std::clamp(n, 0, 2); else if (k == "book") s.book = v; else if (k == "recent") s.recent.push_back(v);
+    else if (k == "badge") s.badge = v; else if (k == "badgepage") s.badgePage = std::max(0, n); else if (k == "badgerot") s.badgeRot = n & 3;
+    else if (k == "badgefill") s.badgeFill = n; else if (k == "badgefull") s.badgeFull = n;
     else if (k == "lang") { for (int i = 0; i < LANGS; i++) if (v == LANG_CODE[i]) uiLang = i; }
-    else if (k == "day") day = v; else if (k == "daysecs") daySecs = n; else if (k == "daypages") dayPages = n;
+    else if (k == "day") s.day = v; else if (k == "daysecs") s.daySecs = n; else if (k == "daypages") s.dayPages = n;
   });
 }
 
-void Settings::save() const {
-  std::string s;
-  auto put = [&](const char *k, const std::string &v) { s += std::string(k) + "=" + v + "\n"; };
+static const char *const PDF_VIEW[] = {"page", "crop", "text"};
+
+bool Settings::read(const std::string &root) {
+  if (root.empty()) return false;
+  std::string dir = root + "/paperito_cnfg", src = readFile(dir + "/settings.toml");
+  if (src.empty()) src = readFile(dir + "/settings.toml.tmp");     // the power went out between two names
+  int known = 0;
+  tomlRead(src, [&](const std::string &t, const std::string &k, const std::vector<std::string> &a) {
+    if (a.empty()) return;
+    const std::string &v = a[0];
+    int n = atoi(v.c_str());
+    bool on = v == "true";
+    known++;
+    if (t.empty() && k == "language") { for (int i = 0; i < LANGS; i++) if (v == LANG_CODE[i]) uiLang = i; }
+    else if (t == "reader") {
+      if (k == "font") font = v; else if (k == "font_size") size = std::clamp(n, 18, 60);
+      else if (k == "line_spacing") line = std::clamp((int)(atof(v.c_str()) * 100 + .5), 100, 220);
+      else if (k == "paragraph_spacing") para = std::clamp(n, 0, 200); else if (k == "indent") indent = std::clamp(n, 0, 400);
+      else if (k == "margin_mm") marginMm = std::clamp(n, 1, 8); else if (k == "justify") justify = on; else if (k == "hyphenation") hyphen = on;
+      else if (k == "pdf_view") { for (int i = 0; i < 3; i++) if (v == PDF_VIEW[i]) pdfView = i; }
+      else known--;
+    } else if (t == "device") {
+      if (k == "full_refresh_every") cleanEvery = std::clamp(n, 1, 50); else if (k == "power_off_after_min") sleepMin = std::max(0, n);
+      else known--;
+    } else if (t == "badge") {
+      if (k == "file") badge = v; else if (k == "page") badgePage = std::max(0, n - 1); else if (k == "rotation") badgeRot = n / 90 & 3;
+      else if (k == "fill") badgeFill = on; else if (k == "full_screen") badgeFull = on;
+      else known--;
+    } else known--;
+  });
+  if (!known) return false;
+  src = readFile(dir + "/state.toml");
+  if (src.empty()) src = readFile(dir + "/state.toml.tmp");
+  tomlRead(src, [&](const std::string &t, const std::string &k, const std::vector<std::string> &a) {
+    if (k == "recent") { recent = a; if (recent.size() > 4) recent.resize(4); }
+    if (a.empty()) return;
+    int n = atoi(a[0].c_str());
+    if (k == "tab") tab = std::clamp(n, 0, 2); else if (k == "book") book = a[0];
+    else if (t == "today") { if (k == "date") day = a[0]; else if (k == "seconds") daySecs = n; else if (k == "pages") dayPages = n; }
+  });
+  return true;
+}
+
+void Settings::load() {
+  onCard = !sdRoot().empty();
+  if (!read(sdRoot()) && !read(intRoot())) loadLegacySettings(*this);
+}
+
+bool Settings::adoptCard() {
+  if (onCard || sdRoot().empty()) return false;
+  onCard = true;
+  prefsWritten.clear(); stateWritten.clear();      // it has none of ours yet
+  std::string b = book;
+  bool ok = read(sdRoot());
+  book = b;
+  return ok;
+}
+
+std::string Settings::prefs() const {
+  std::string s = "# Paperito: preferences. Edit them with the card in a computer.\n\n";
+  auto put = [&](const char *k, const std::string &v) { s += std::string(k) + " = " + v + "\n"; };
   auto num = [&](const char *k, int v) { put(k, std::to_string(v)); };
-  put("font", font); num("size", size); num("line", line); num("para", para); num("indent", indent); num("margin", marginMm);
-  num("justify", justify); num("hyphen", hyphen); num("pdfview", pdfView); num("clean", cleanEvery); num("sleep", sleepMin); num("tab", tab);
-  put("lang", LANG_CODE[uiLang]);
-  put("book", book);
-  for (auto &r : recent) put("recent", r);
-  put("badge", badge); num("badgepage", badgePage); num("badgerot", badgeRot); num("badgefill", badgeFill); num("badgefull", badgeFull);
-  put("day", day); num("daysecs", daySecs); num("daypages", dayPages);
-  std::string d = stateDir();
-  if (!d.empty() && readFile(d + "/settings.txt") != s) writeFile(d + "/settings.txt", s);
+  auto flag = [&](const char *k, bool v) { put(k, v ? "true" : "false"); };
+  char l[16];
+  snprintf(l, sizeof l, "%d.%02d", line / 100, line % 100);
+  put("language", tomlStr(LANG_CODE[uiLang]));
+  s += "\n[reader]\n";
+  put("font", tomlStr(font)); num("font_size", size); put("line_spacing", l);
+  num("paragraph_spacing", para); num("indent", indent); num("margin_mm", marginMm);
+  flag("justify", justify); flag("hyphenation", hyphen); put("pdf_view", tomlStr(PDF_VIEW[pdfView]));
+  s += "\n[device]\n";
+  num("full_refresh_every", cleanEvery); num("power_off_after_min", sleepMin);
+  s += "\n[badge]\n";
+  put("file", tomlStr(badge)); num("page", badgePage + 1); num("rotation", badgeRot * 90);
+  flag("fill", badgeFill); flag("full_screen", badgeFull);
+  return s;
+}
+
+std::string Settings::state() const {
+  std::string s = "# Paperito: where you left off. Written by the device.\n\ntab = " + std::to_string(tab) + "\nbook = " + tomlStr(book) + "\nrecent = [";
+  for (size_t i = 0; i < recent.size(); i++) s += (i ? ", " : "") + tomlStr(recent[i]);
+  return s + "]\n\n[today]\ndate = " + tomlStr(day) + "\nseconds = " + std::to_string(daySecs) + "\npages = " + std::to_string(dayPages) + "\n";
+}
+
+static bool writeConfig(const char *name, const std::string &s, std::string &written) {
+  if (s == written) return true;
+  bool ok = false;
+  for (auto &r : {sdRoot(), intRoot()}) if (!r.empty()) {
+    std::string d = r + "/paperito_cnfg";
+    mkdir(d.c_str(), 0777);
+    ok |= writeFile(d + "/" + name, s);
+  }
+  if (ok) written = s; else logf_("%s was not saved", name);
+  return ok;
+}
+void Settings::savePrefs() { writeConfig("settings.toml", prefs(), prefsWritten); }
+void Settings::save() { savePrefs(); writeConfig("state.toml", state(), stateWritten); }
+
+std::string configDir() {
+  std::string r = sdRoot();
+  if (r.empty()) r = intRoot();
+  if (r.empty()) return "";
+  r += "/paperito_cnfg";
+  mkdir(r.c_str(), 0777);
+  return r;
 }
 
 // ---------------------------------------------------------------- opening
-std::string Reader::stateFile() const {
+std::string Reader::bookKey() const {
   char b[16];
   snprintf(b, sizeof b, "%08x", (unsigned)hash32(baseName(path) + std::to_string(fileSize(path))));  // follows the file when it moves
-  std::string d = stateDir();
-  return d.empty() ? "" : d + "/" + b;
+  return b;
 }
 
 bool Reader::open(const std::string &p, std::string &err) {
@@ -98,10 +191,9 @@ void Reader::close() {
   curOk = false;
 }
 
-void Reader::loadState() {
-  std::string f = stateFile();
-  if (f.empty()) return;
-  eachLine(readFile(f + ".txt"), [&](const std::string &k, const std::string &v) {
+bool Reader::loadLegacy(const std::string &file) {   // up to 0.2.0
+  std::string s = readFile(file);
+  eachLine(s, [&](const std::string &k, const std::string &v) {
     if (k == "pos") { unsigned o = 0; sscanf(v.c_str(), "%d %u", &pos.spine, &o); pos.off = o; }
     else if (k == "secs") bookSecs = atoi(v.c_str());
     else if (k == "turns") turns = atoi(v.c_str());
@@ -115,21 +207,46 @@ void Reader::loadState() {
       }
     }
   });
-  pos.spine = std::clamp(pos.spine, 0, book->spineCount() - 1);
+  return !s.empty();
+}
+
+void Reader::loadState() {
+  std::string src, key = bookKey();
+  for (auto &r : {sdRoot(), intRoot()}) for (const char *end : {".toml", ".toml.tmp"})
+    if (src.empty() && !r.empty()) src = readFile(r + "/paperito_cnfg/books/" + key + end);
+  if (src.empty()) loadLegacy(stateDir() + "/" + key + ".txt");
+  tomlRead(src, [&](const std::string &t, const std::string &k, const std::vector<std::string> &a) {
+    if (t == "bookmark") {
+      if (k.empty()) { marks.push_back(Mark{Pos(), 0, "", ""}); return; }
+      if (marks.empty() || a.empty()) return;
+      Mark &m = marks.back();
+      if (k == "section") m.pos.spine = atoi(a[0].c_str()); else if (k == "offset") m.pos.off = strtoul(a[0].c_str(), nullptr, 10);
+      else if (k == "permille") m.permille = atoi(a[0].c_str()); else if (k == "date") m.date = a[0]; else if (k == "text") m.snippet = a[0];
+    } else if (t.empty() && !a.empty()) {
+      if (k == "section") pos.spine = atoi(a[0].c_str()); else if (k == "offset") pos.off = strtoul(a[0].c_str(), nullptr, 10);
+      else if (k == "seconds_read") bookSecs = atoi(a[0].c_str()); else if (k == "pages_turned") turns = atoi(a[0].c_str());
+      else if (k == "seconds_per_page") secsPerPage = std::clamp((float)atof(a[0].c_str()), 3.f, 180.f);
+    }
+  });
+  int n = book->spineCount();
+  marks.erase(std::remove_if(marks.begin(), marks.end(), [n](const Mark &m) { return m.pos.spine < 0 || m.pos.spine >= n; }), marks.end());
+  pos.spine = std::clamp(pos.spine, 0, n - 1);
 }
 
 void Reader::saveState() {
-  std::string f = stateFile();
-  if (f.empty()) return;
-  char b[96];
-  std::string s = "title=" + book->title + "\n";
-  snprintf(b, sizeof b, "pos=%d %u\nsecs=%d\nturns=%d\nspp=%.1f\n", pos.spine, (unsigned)pos.off, bookSecs, turns, secsPerPage);
+  std::string d = configDir();
+  if (d.empty()) return;
+  mkdir((d += "/books").c_str(), 0777);
+  char b[160];
+  std::string s = "title = " + tomlStr(book->title) + "\n";
+  snprintf(b, sizeof b, "section = %d\noffset = %u\nseconds_read = %d\npages_turned = %d\nseconds_per_page = %.1f\n", pos.spine, (unsigned)pos.off, bookSecs, turns, secsPerPage);
   s += b;
   for (auto &m : marks) {
-    snprintf(b, sizeof b, "mark=%d %u %d %s|", m.pos.spine, (unsigned)m.pos.off, m.permille, m.date.empty() ? "-" : m.date.c_str());
-    s += b + m.snippet + "\n";
+    snprintf(b, sizeof b, "\n[[bookmark]]\nsection = %d\noffset = %u\npermille = %d\n", m.pos.spine, (unsigned)m.pos.off, m.permille);
+    s += b;
+    s += "date = " + tomlStr(m.date) + "\ntext = " + tomlStr(m.snippet) + "\n";
   }
-  writeFile(f + ".txt", s);
+  if (!writeFile(d + "/" + bookKey() + ".toml", s)) dirty = true;      // the next turn tries again
 }
 
 void Reader::saveIfDirty() {
@@ -335,7 +452,7 @@ static int tocAt(const Book &b, Pos p) {
   for (size_t i = 0; i < b.toc.size(); i++) if (b.toc[i].spine < p.spine || (b.toc[i].spine == p.spine && b.toc[i].off <= p.off)) r = i;
   return r;
 }
-std::string Reader::chapter() const { int i = book ? tocAt(*book, pos) : -1; return i < 0 ? "" : book->toc[i].title; }
+std::string Reader::chapterAt(Pos p) const { int i = book ? tocAt(*book, p) : -1; return i < 0 ? "" : book->toc[i].title; }
 int Reader::chapterLeft() const {
   if (!book || book->toc.empty()) return -1;
   int here = pageNumber();
@@ -355,6 +472,21 @@ void Reader::goToc(int i) {
   TocItem &t = book->toc[i];
   if (!rendered() && !book->paged()) loadSpine(t.spine);
   go({t.spine, t.off});
+}
+
+std::string Reader::linkAt(int x, int y) const {
+  if (!book || rendered() || pg >= (int)laid.pages.size()) return "";
+  const PageRef &p = laid.pages[pg];
+  int top = margin(), best = 18 * 18 + 1, link = 0;      // a finger is wider than a footnote number
+  for (uint32_t i = p.line; i < p.line + p.n; top += laid.lines[i++].h)
+    for (uint32_t w = laid.lines[i].word; w < laid.lines[i].word + laid.lines[i].n; w++) {
+      const Word &k = laid.words[w];
+      if (!k.link) continue;
+      int l = margin() + k.x, r = l + textWidth(cfg.family, k.style & 3, k.size, laid.text.data() + k.text, k.len);
+      int dx = std::max({l - x, x - r, 0}), dy = std::max({top - y, y - top - laid.lines[i].h, 0}), d = dx * dx + dy * dy;
+      if (d < best) { best = d; link = k.link; }
+    }
+  return link ? laid.links[link - 1] : "";
 }
 
 // ---------------------------------------------------------------- bookmarks
@@ -400,9 +532,7 @@ void Reader::toggleMark() {
 
 // ---------------------------------------------------------------- background work
 void Reader::loadCounts() {
-  std::string f = stateFile();
-  if (f.empty()) return;
-  std::string s = readFile(f + ".pg");
+  std::string s = readFile(stateDir() + "/" + bookKey() + ".pg");
   if (atoll(s.c_str()) != (long long)cfg.key()) return;
   size_t i = s.find('\n');
   for (size_t k = 0; k < counts.size() && i != std::string::npos; k++) {
@@ -415,10 +545,10 @@ void Reader::loadCounts() {
   }
 }
 void Reader::saveCounts() const {
-  std::string f = stateFile(), s = std::to_string(cfg.key()) + "\n";
-  if (f.empty()) return;
+  std::string d = stateDir(), s = std::to_string(cfg.key()) + "\n";
+  if (d.empty()) return;
   for (auto &k : counts) { for (uint16_t v : k) s += std::to_string(v) + " "; s += "\n"; }
-  writeFile(f + ".pg", s);
+  writeFile(d + "/" + bookKey() + ".pg", s);
 }
 
 bool Reader::idle() {

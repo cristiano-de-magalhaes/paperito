@@ -61,7 +61,7 @@ struct LayoutCfg {
   uint32_t key() const;       // identifies a pagination
 };
 
-struct Word { uint32_t text, src; uint16_t len; int16_t x; uint8_t style, size; };
+struct Word { uint32_t text, src; uint16_t len; int16_t x; uint8_t style, size; uint16_t link; };  // link: 1 + index in Laid::links
 enum : uint8_t { W_ULINE = 4, W_SUP = 8, W_SUB = 16, W_JOIN = 32, W_SOFT = 64 };  // JOIN: no space before it, SOFT: ends in a hyphen we added
 // on top of ST_BOLD / ST_ITALIC
 struct Line { uint32_t word, src; uint16_t n; int16_t h, base; int16_t img; uint8_t flags; };
@@ -75,6 +75,7 @@ struct Laid {
   std::vector<Line> lines;
   std::vector<PageRef> pages;
   std::vector<ImgRef> imgs;
+  std::vector<std::string> links;
   int pageOf(uint32_t src) const;
 };
 

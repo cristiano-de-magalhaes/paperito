@@ -16,6 +16,16 @@ class TextBook : public Book {
   int spineCount() override { return cut.size() - 1; }
   uint32_t spineSize(int i) override { return cut[i + 1] - cut[i]; }
   std::string spineHtml(int i) override { return html.substr(cut[i], cut[i + 1] - cut[i]); }
+  LinkTarget inside(int, const std::string &href) override {
+    LinkTarget t;
+    if (href.size() < 2 || href[0] != '#') return t;
+    uint32_t at = findAnchor(html, joinPath("", href.substr(1)));
+    if (!at) return t;
+    t.found = true;
+    while (t.spine + 2 < (int)cut.size() && cut[t.spine + 1] <= at) t.spine++;
+    t.off = at - cut[t.spine];
+    return t;
+  }
   std::unique_ptr<ByteSrc> resource(int, const std::string &p) override {
     if (!p.empty() && p[0] == '#') {
       auto it = bin.find(p.substr(1));

@@ -2,6 +2,7 @@
 #include "i18n.h"
 #include "book.h"
 #include <algorithm>
+#include <cstring>
 #include <map>
 
 uint32_t findAnchor(const std::string &h, const std::string &id) {
@@ -19,6 +20,23 @@ uint32_t findAnchor(const std::string &h, const std::string &id) {
   return 0;
 }
 
+// An address with a scheme (http:, mailto:...) leads out of the book.
+LinkTarget Book::target(int spine, const std::string &href0) {
+  std::string href = trim(href0);
+  size_t i = 0;
+  while (i < href.size() && (isalnum((uint8_t)href[i]) || strchr("+.-", href[i]))) i++;
+  bool scheme = i > 1 && i < href.size() && href[i] == ':' && isalpha((uint8_t)href[0]);
+  LinkTarget t;
+  if ((scheme && href.compare(0, 7, "kindle:") && href.compare(0, 8, "filepos:")) || !href.compare(0, 2, "//")) {
+    t.external = t.found = true;
+    t.full = scheme ? href : "https:" + href;
+    return t;
+  }
+  t = inside(spine, href);
+  if (t.full.empty()) t.full = href;
+  return t;
+}
+
 namespace {
 class Epub : public Book {
  public:
@@ -32,6 +50,19 @@ class Epub : public Book {
   std::string spineHtml(int i) override { return toUtf8(zip.read(spine[i].entry, 3u << 20)); }
   std::unique_ptr<ByteSrc> resource(int s, const std::string &p) override {
     return zip.stream(zip.find(joinPath(dirName(spine[s].path), p.substr(0, p.find('#')))));
+  }
+  LinkTarget inside(int s, const std::string &href) override {
+    LinkTarget t;
+    size_t h = href.find('#');
+    std::string file = href.substr(0, h), id = h == std::string::npos ? "" : joinPath("", href.substr(h + 1));   // decodes %xx
+    file = file.substr(0, file.find('?'));
+    std::string p = file.empty() ? spine[s].path : joinPath(dirName(spine[s].path), file);
+    t.full = p + (id.empty() ? "" : "#" + id);
+    for (size_t i = 0; i < spine.size() && !t.found; i++) if (lower(spine[i].path) == lower(p)) {
+      t.found = true; t.spine = i;
+      if (!id.empty()) t.off = findAnchor(spineHtml(i), id);
+    }
+    return t;
   }
   bool resolve(TocItem &t, const std::string &html) override {
     auto it = anchors.find(&t - toc.data());

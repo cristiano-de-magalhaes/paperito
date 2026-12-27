@@ -1,6 +1,7 @@
 #include "i18n.h"
 #include "app.h"
 #include "plat.h"
+#include "qrcode.h"
 #include "version.h"
 #include <algorithm>
 #include <cstring>
@@ -141,8 +142,12 @@ void App::touch(Touch t, int x, int y) {
     else if (t == Touch::TAP) {
       if (y < CORNER && x >= SCREEN_W - CORNER) openModal(MARK_POP);
       else if (y < CORNER && x < CORNER) { listPage = 0; openModal(MARKS); }
+      else if (STATS.has(x, y) && !backs.empty()) goBack();
       else if (STATS.has(x, y)) { gotoVal = reader.permille(); openModal(GOTO); }
-      else turnPage(x >= SCREEN_W / 2 ? 1 : -1);
+      else {
+        std::string to = reader.linkAt(x - PAGE.x, y - PAGE.y);
+        if (!to.empty()) openLink(to); else turnPage(x >= SCREEN_W / 2 ? 1 : -1);
+      }
     }
   } else if (set.tab == 1) {
     if (t == Touch::HOLD) openModal(BADGE_MENU);
@@ -152,6 +157,7 @@ void App::touch(Touch t, int x, int y) {
 
 void App::turnPage(int dir) {
   if (!reader.turn(dir)) { toast(dir > 0 ? tr("Fim do livro") : tr("Início do livro")); return; }
+  if (++backTurns > 8) backs.clear();
   bool clean = ++partTurns >= set.cleanEvery;
   if (clean) partTurns = 0;
   hits.clear();
@@ -163,6 +169,7 @@ void App::turnPage(int dir) {
 bool App::idle() {
   uint32_t quiet = nowMs() - lastTouch;
   if (quiet < 700) return true;
+  if (prefsAt != lastTouch) { prefsAt = lastTouch; set.savePrefs(); }   // before anything long: the side button cuts the power
   if (modal != NONE) return quiet < 3000;
   if (set.tab == 0 && reader.isOpen()) {
     bool was = reader.totalKnown();
@@ -180,8 +187,8 @@ bool App::idle() {
 void App::draw(Refresh m) {
   // Partial updates leave traces of what was there. Clean when a whole screen changes, and now and then.
   if (modal != FILE_ACT && modal != ASK) {
-    bool big = modal == FILES || modal == TOC || modal == MSG;
-    if (big != wasBig || modal == MSG) m = Refresh::CLEAN;
+    bool big = modal == FILES || modal == TOC || modal == MSG || modal == LINK || modal == QR;
+    if (big != wasBig || modal == MSG || modal == QR) m = Refresh::CLEAN;
     wasBig = big;
   }
   if (m == Refresh::PART && ++partDraws >= 5) m = Refresh::CLEAN;
@@ -203,6 +210,8 @@ void App::draw(Refresh m) {
     case GOTO: drawGoto(); break;
     case MSG: drawMsg(); break;
     case ASK: drawAsk(); break;
+    case LINK: drawLink(); break;
+    case QR: drawQr(); break;
     case LANGUAGE: drawLanguages(); break;
     case NONE: break;
   }
@@ -272,7 +281,8 @@ void App::drawStats() {
   uiText(cv, {SCREEN_W - 72, s.y + 14, 60, 30}, pct, 21, ST_BOLD, RIGHT);
   if (!ch.empty()) uiText(cv, {256, s.y + 14, 206, 30}, ch, 19, ST_REG, RIGHT, DARK);
   std::string l2 = tr("Hoje %1 · faltam %2", dur(set.daySecs / 60), dur(reader.minutesLeft()));
-  if (left > 0) l2 += tr(" · %1 pág. no cap.", left); else if (!left) l2 += tr(" · fim do capítulo");
+  if (!backs.empty()) l2 = "‹ " + tr("Voltar à página %1", reader.pageAt(backs.back()));
+  else if (left > 0) l2 += tr(" · %1 pág. no cap.", left); else if (!left) l2 += tr(" · fim do capítulo");
   Clock c = platClock();
   int bat = platBattery();
   std::string rt;
@@ -286,7 +296,7 @@ void App::drawStats() {
   }
   int cw = rt.empty() ? 0 : textWidth(FONT_UI, ST_REG, 19, rt.data(), rt.size());
   if (cw) uiText(cv, {rx - cw, s.y + 42, cw + 2, 28}, rt, 19);
-  uiText(cv, {12, s.y + 42, rx - cw - 24, 28}, l2, 19, ST_REG, LEFT, INK);
+  uiText(cv, {12, s.y + 42, rx - cw - 24, 28}, l2, 19, backs.empty() ? ST_REG : ST_BOLD, LEFT, INK);
 }
 
 // ---------------------------------------------------------------- widgets
@@ -380,12 +390,12 @@ void App::listDir(const std::string &d) {
   dir = d;
   ents.clear();
   filePage = 0;
-  if (d.empty()) { platRemountSd(); return; }
+  if (d.empty()) { platRemountSd(); if (set.adoptCard()) { badgeOk = false; reader.applySettings(); } return; }
   DIR *h = opendir(d.c_str());
   if (!h) { dir.clear(); return; }
   while (dirent *e = readdir(h)) {
     std::string n = e->d_name;
-    if (n.empty() || n[0] == '.' || n == "System Volume Information") continue;
+    if (n.empty() || n[0] == '.' || n == "System Volume Information" || n == "paperito_cnfg") continue;
     bool isDir = e->d_type == DT_DIR;
     if (e->d_type == DT_UNKNOWN) { struct stat s; isDir = !stat((d + "/" + n).c_str(), &s) && S_ISDIR(s.st_mode); }
     if (isDir || (pickBadge ? isBadgeFile(n) : isBookFile(n))) ents.push_back({n, isDir});
@@ -413,6 +423,7 @@ void App::pick(const std::string &p) {
 void App::openPath(const std::string &p) {
   modal = NONE;
   toast(tr("Abrindo…"));
+  backs.clear();
   std::string err, guard = stateDir() + "/opening";
   writeFile(guard, "1");
   bool ok = reader.open(p, err);
@@ -643,6 +654,84 @@ void App::drawAsk() {
   uiParagraph(cv, {b.x + 30, b.y + 28, b.w - 60, 130}, askText, 24, ST_REG, CENTER);
   button({b.x + 24, b.y + b.h - 80, 196, 58}, tr("Cancelar"), [this] { closeModal(); });
   button({b.x + b.w - 220, b.y + b.h - 80, 196, 58}, askYes, [this] { auto f = askDo; f(); }, true);
+}
+
+// ---------------------------------------------------------------- links
+void App::openLink(const std::string &href) {
+  link = reader.book->target(reader.pos.spine, href);
+  openModal(LINK);
+}
+
+void App::followLink() {
+  if (link.external) { openModal(QR); return; }
+  if (backs.size() >= 16) backs.erase(backs.begin());
+  backs.push_back(reader.pos);
+  backTurns = 0;
+  reader.go({link.spine, link.off});
+  closeModal();
+}
+
+void App::goBack() {
+  Pos p = backs.back();
+  backs.pop_back();
+  backTurns = 0;
+  reader.go(p);
+  draw();
+}
+
+static std::string shorten(const std::string &s, size_t max) {   // an address may be endless
+  if (s.size() <= max) return s;
+  size_t n = max;
+  while (n && ((uint8_t)s[n] & 0xc0) == 0x80) n--;
+  return s.substr(0, n) + "…";
+}
+
+void App::drawLink() {
+  cv.dim({0, 0, SCREEN_W, SCREEN_H - TAB_H});
+  hit(ALL, [this] { closeModal(); });
+  std::string what, to = shorten(link.full, 420);
+  if (link.external) what = tr("O Paperito não tem navegador. Ao seguir, aparece um QR code para abrir o link no celular.");
+  else if (!link.found) what = tr("O destino deste link não está neste livro.");
+  else {
+    what = tr("Página %1", reader.pageAt({link.spine, link.off}));
+    std::string c = reader.chapterAt({link.spine, link.off});
+    if (!c.empty()) what += "  ·  " + shorten(c, 120);
+  }
+  constexpr int W = SCREEN_W - 60, T = W - 56;
+  Canvas none = cv;
+  none.clip = {0, 0, 0, 0};                     // only to measure
+  int h1 = uiParagraph(none, {0, 0, T, 0}, to, 22, ST_BOLD), h2 = uiParagraph(none, {0, 0, T, 0}, what, 22), h = 76 + h1 + 16 + h2 + 24 + 82;
+  Rect b = {30, std::max(20, (SCREEN_H - TAB_H - h) / 2), W, h};
+  cv.roundFrame(b, 14, INK, PAPER, 3);
+  hit(b, nullptr);
+  uiText(cv, {b.x + 28, b.y + 14, T, 50}, link.found ? tr("Seguir este link?") : tr("Link"), 28, ST_BOLD);
+  uiParagraph(cv, {b.x + 28, b.y + 76, T, h1}, to, 22, ST_BOLD);
+  uiParagraph(cv, {b.x + 28, b.y + 76 + h1 + 16, T, h2}, what, 22, ST_REG, LEFT, DARK);
+  int y = b.y + b.h - 80;
+  if (!link.found) { button({b.x + 28, y, T, 58}, tr("OK"), [this] { closeModal(); }, true); return; }
+  button({b.x + 28, y, T / 2 - 8, 58}, tr("Cancelar"), [this] { closeModal(); });
+  button({b.x + 28 + T / 2 + 8, y, T / 2 - 8, 58}, tr("Seguir"), [this] { followLink(); }, true);
+}
+
+void App::drawQr() {
+  // bytes that fit in each version with the lowest error correction
+  static const uint16_t CAP[] = {17, 32, 53, 78, 106, 134, 154, 192, 230, 271, 321, 367, 425, 458, 520, 586, 644, 718, 792, 858, 929, 1003, 1091, 1171, 1273};
+  cv.fill({0, 0, SCREEN_W, SCREEN_H - TAB_H}, PAPER);
+  hit(ALL, [this] { closeModal(); });
+  header({0, 0, SCREEN_W, SCREEN_H - TAB_H}, tr("Abrir no celular"));
+  cv.fill({0, 60, SCREEN_W, 2}, INK);
+  int v = 0;
+  while (v < 25 && CAP[v] < link.full.size()) v++;
+  if (v++ == 25) uiParagraph(cv, {60, 200, 420, 200}, tr("Este link é longo demais para um QR code."), 25, ST_REG, CENTER);
+  else {
+    std::vector<uint8_t> m(paperito_qr_getBufferSize(v));
+    QRCode q;
+    paperito_qr_initBytes(&q, m.data(), v, ECC_LOW, (uint8_t *)link.full.data(), link.full.size());
+    int k = 440 / q.size, x0 = (SCREEN_W - k * q.size) / 2, y0 = 110 + (440 - k * q.size) / 2;
+    for (int y = 0; y < q.size; y++) for (int x = 0; x < q.size; x++) if (paperito_qr_getModule(&q, x, y)) cv.fill({x0 + x * k, y0 + y * k, k, k}, INK);
+  }
+  uiParagraph(cv, {40, 590, 460, 200}, shorten(link.full, 240), 21, ST_REG, CENTER);
+  button({150, 800, 240, 60}, tr("OK"), [this] { closeModal(); }, true);
 }
 
 // ---------------------------------------------------------------- badge

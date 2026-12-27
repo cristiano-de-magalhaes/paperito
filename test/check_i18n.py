@@ -19,4 +19,10 @@ for f in glob.glob(C + "*.cpp"):
             if s in keys: used.add(s)
             elif re.search(r"[À-ÿ]", s): bad.append(f"{os.path.basename(f)}:{n}: outside tr(): {s}")
 bad += [f"unused: {k}" for k in keys - used]
+try:
+    from fontTools.ttLib import TTFont
+    has = {c for n in ("atkinson-r", "sans-r", "literata-r", "cjk") for c in TTFont(C + f"../../assets/fonts/{n}.ttf").getBestCmap()}
+    lost = {c for c in open(C + "i18n.cpp").read() if ord(c) > 32 and ord(c) not in has}
+    if lost: bad.append("not in the fonts, run scripts/make_fonts.py: " + "".join(sorted(lost)))
+except ImportError: print("fontTools is missing: glyphs not checked")
 print("\n".join(bad) or f"OK, {len(table)} texts in {len(table[0])} languages"); sys.exit(bool(bad))

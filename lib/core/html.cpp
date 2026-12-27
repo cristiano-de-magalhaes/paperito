@@ -288,7 +288,7 @@ static fz_hyphenator *hyphFor(const std::string &lang) {
 // ---------------------------------------------------------------- layout
 uint32_t LayoutCfg::key() const {
   char b[160];
-  snprintf(b, sizeof b, "v2 %d %d %s %d %d %d %d %d %d %d", w, h, fontName(family), size, lineSpacing, paraSpacing, indent, justify, hyphenate, images);
+  snprintf(b, sizeof b, "v3 %d %d %s %d %d %d %d %d %d %d", w, h, fontName(family), size, lineSpacing, paraSpacing, indent, justify, hyphenate, images);
   return hash32(b);
 }
 
@@ -299,9 +299,9 @@ int Laid::pageOf(uint32_t src) const {
 }
 
 namespace {
-struct Style { bool bold = false, italic = false, uline = false, sup = false, sub = false, hidden = false, pre = false; float size = 1; int align = -1; float left = 0; float indent = -1; };
+struct Style { bool bold = false, italic = false, uline = false, sup = false, sub = false, hidden = false, pre = false; float size = 1; int align = -1; float left = 0; float indent = -1; uint16_t link = 0; };
 struct Open { std::string name; Style saved; float mbot; bool block; int list; };
-struct Tok { uint32_t text, src; uint16_t len; int32_t w64; uint8_t style, size; bool space; };  // space: a gap comes before it
+struct Tok { uint32_t text, src; uint16_t len; int32_t w64; uint8_t style, size; bool space; uint16_t link; };  // space: a gap comes before it
 
 class Builder {
  public:
@@ -393,9 +393,9 @@ class Builder {
   void put(uint32_t cp, uint32_t src) {
     uint8_t style = (st.bold ? ST_BOLD : 0) | (st.italic ? ST_ITALIC : 0) | (st.uline ? W_ULINE : 0) | (st.sup ? W_SUP : 0) | (st.sub ? W_SUB : 0);
     uint8_t size = px(st.size * (st.sup || st.sub ? .65f : 1));
-    if (!open || toks.back().style != style || toks.back().size != size || toks.back().len > 200) {
+    if (!open || toks.back().style != style || toks.back().size != size || toks.back().link != st.link || toks.back().len > 200) {
       if (!open && toks.empty()) gap = false;
-      toks.push_back({(uint32_t)o.text.size(), src, 0, 0, style, size, gap});
+      toks.push_back({(uint32_t)o.text.size(), src, 0, 0, style, size, gap, st.link});
       // glued to the previous token when there is no space and no break opportunity
       if (open) toks.back().space = false, glue.push_back(true); else glue.push_back(false);
       if (toks.size() == 1) glue.assign(1, false);
@@ -517,7 +517,7 @@ class Builder {
       Line l{};
       l.word = o.words.size(); l.src = toks[i].src; l.img = -1;
       if (lead && markerW) {
-        o.words.push_back({(uint32_t)o.text.size(), l.src, (uint16_t)marker.size(), (int16_t)std::max(0, left - markerW), 0, (uint8_t)px(st.size)});
+        o.words.push_back({(uint32_t)o.text.size(), l.src, (uint16_t)marker.size(), (int16_t)std::max(0, left - markerW), 0, (uint8_t)px(st.size), 0});
         o.text += marker;
         marker.clear();
       }
@@ -525,7 +525,7 @@ class Builder {
       for (size_t t = i; t < j; t++) {
         Tok &k = toks[t];
         if (t > i && k.space) { x += spaceW(cfg.family, k.size); g++; x += stretch * g / gaps - stretch * (g - 1) / gaps; }
-        o.words.push_back({k.text, k.src, k.len, (int16_t)((x + 32) >> 6), (uint8_t)(k.style | (k.space || !t ? 0 : W_JOIN)), k.size});
+        o.words.push_back({k.text, k.src, k.len, (int16_t)((x + 32) >> 6), (uint8_t)(k.style | (k.space || !t ? 0 : W_JOIN)), k.size, k.link});
         x += k.w64;
         maxSize = std::max<int>(maxSize, (k.style & (W_SUP | W_SUB)) ? px(st.size) : k.size);
       }
@@ -627,6 +627,13 @@ void layoutHtml(const std::string &html, size_t begin, size_t end, const std::st
     if (d.has & Decl::HIDDEN) s.hidden |= d.hidden;
     if (d.has & Decl::SIZE) s.size = std::clamp(base * d.size, .6f, 2.2f);
     if (d.has & Decl::INDENT) s.indent = d.indent;
+    if (n == "a") {
+      std::string to = t.attr("href");
+      if (to.empty()) to = t.attr("xlink:href");
+      if (to.empty()) to = t.attr("l:href");
+      if (to.empty() && !t.attr("filepos").empty()) to = "filepos:" + t.attr("filepos");   // Mobipocket
+      if (!to.empty() && out.links.size() < 65000) { out.links.push_back(to); s.link = out.links.size(); s.uline = true; }  // there is no color to tell it by
+    }
     if (block && n != "body" && n != "html" && (d.has & Decl::MLEFT)) s.left = std::min(s.left + d.mleft, 5.f);
     if (block && d.brk && live && !out.lines.empty()) b.breakNext = true;
     if (block) { if (live) b.space(d.mtop); o.mbot = d.mbot; }

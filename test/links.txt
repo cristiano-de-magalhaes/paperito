@@ -1,0 +1,33 @@
+clock 21 47
+pick sd/Livros/links.epub
+idle
+tap 201 108
+shot l1-footnote
+tap 390 527
+shot l2-followed
+tap 120 860
+shot l3-back
+tap 83 153
+shot l4-chapter
+tap 270 20
+tap 149 193
+shot l5-samefile
+tap 270 20
+tap 215 273
+shot l6-external
+tap 390 640
+shot l7-qr
+tap 270 830
+tap 100 393
+shot l8-broken
+tap 270 20
+tap 369 393
+shot l9-mail
+tap 270 20
+tap 149 193
+tap 390 527
+idle
+tap 505 30
+tap 420 105
+shot l10-followed-samefile
+idle

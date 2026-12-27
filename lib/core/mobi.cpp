@@ -176,6 +176,20 @@ class Mobi : public Book {
     return conv(text(parts[i].begin, parts[i].end));
   }
 
+  LinkTarget inside(int, const std::string &href) override {
+    LinkTarget t;
+    unsigned at = 0;
+    char fid[16] = "", off[16] = "0";
+    if (sscanf(href.c_str(), "filepos:%u", &at) == 1 && skels.empty()) {
+      for (size_t k = 0; k < parts.size(); k++) if (parts[k].begin <= at && at < parts[k].end) { t.found = true; t.spine = k; t.off = at - parts[k].begin; }
+    } else if (sscanf(href.c_str(), "kindle:pos:fid:%15[0-9A-Za-z]:off:%15[0-9A-Za-z]", fid, off) >= 1) {
+      uint32_t f = strtoul(fid, nullptr, 32);
+      for (size_t k = 0; k < skels.size() && f < frags.size(); k++) if ((int)f >= skels[k].frag && (int)f < skels[k].frag + skels[k].nfrag) {
+        t.found = true; t.spine = k; t.off = frags[f].insert - skels[k].pos + strtoul(off, nullptr, 32);
+      }
+    }
+    return t;
+  }
   std::unique_ptr<ByteSrc> resource(int, const std::string &p) override {
     int n = -1;
     if (!p.compare(0, 4, "rec:")) n = atoi(p.c_str() + 4);

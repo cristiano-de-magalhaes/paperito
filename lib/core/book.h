@@ -9,6 +9,13 @@
 
 struct TocItem { std::string title; int spine; uint32_t off; int level; };
 
+struct LinkTarget {
+  bool external = false, found = false;      // outside the book / a place in it
+  int spine = 0;
+  uint32_t off = 0;
+  std::string full;                          // the whole address, for the reader to see
+};
+
 enum class PdfView { PAGE = 0, CROP = 1, TEXT = 2 };
 
 class Book {
@@ -22,6 +29,8 @@ class Book {
   virtual uint32_t spineSize(int i) = 0;                 // relative weight, in bytes
   virtual std::string spineHtml(int i) = 0;              // UTF-8
   virtual std::unique_ptr<ByteSrc> resource(int spine, const std::string &path) { return nullptr; }
+  LinkTarget target(int spine, const std::string &href);
+  virtual LinkTarget inside(int spine, const std::string &href) { return {}; }   // links within the book
   virtual bool resolve(TocItem &t, const std::string &html) { return true; }  // late lookup of anchors
 
   // fixed pages (PDF)

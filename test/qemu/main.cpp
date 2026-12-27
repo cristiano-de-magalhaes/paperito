@@ -9,12 +9,16 @@
 #include "app.h"
 #include "plat.h"
 #include "files.h"
+#include <map>
 static const esp_partition_t *P;
 static uint32_t nr;
 static const uint8_t *img;
 static DSTATUS st(uint8_t) { return 0; }
-static DRESULT rd(uint8_t, uint8_t *b, uint32_t s, UINT n) { nr++; for (UINT i = 0; i < n; i++) if ((s + i + 1) * 512 <= P->size) memcpy(b + i * 512, img + (s + i) * 512, 512); else memset(b + i * 512, 0, 512); return RES_OK; }
-static DRESULT wr(uint8_t, const uint8_t *, uint32_t, UINT) { return RES_OK; }
+static std::map<uint32_t, std::vector<uint8_t>> wrote;   // written sectors stay in RAM
+static DRESULT rd(uint8_t, uint8_t *b, uint32_t s, UINT n) { nr++; for (UINT i = 0; i < n; i++) if ((s + i + 1) * 512 <= P->size) memcpy(b + i * 512, img + (s + i) * 512, 512); else memset(b + i * 512, 0, 512);
+  for (UINT i = 0; i < n; i++) { auto w = wrote.find(s + i); if (w != wrote.end()) memcpy(b + i * 512, w->second.data(), 512); }
+  return RES_OK; }
+static DRESULT wr(uint8_t, const uint8_t *b, uint32_t s, UINT n) { for (UINT i = 0; i < n; i++) wrote[s + i].assign(b + i * 512, b + i * 512 + 512); return RES_OK; }
 static DRESULT io(uint8_t, uint8_t c, void *b) { if (c == GET_SECTOR_COUNT) *(uint32_t *)b = 131072; else if (c == GET_SECTOR_SIZE) *(WORD *)b = 512; else if (c == GET_BLOCK_SIZE) *(uint32_t *)b = 1; return RES_OK; }
 void *bigAlloc(size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
 void *bigRealloc(void *p, size_t n) { return heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT); }
@@ -47,6 +51,13 @@ static void run(void *) {
       Serial.printf("  BOOK %s: %s %s (%u ms)\n", ok ? "OK" : "FAIL", ok ? a.reader.book->title.c_str() : "", err.c_str(), (unsigned)(nowMs() - t)); a.reader.close(); }
     else { FileSrc f(p); ImageInfo i{}; Bitmap b; bool s = imageSize(f, i), ok = s && imageDecode(f, 540, 896, b, &err); Serial.printf("  IMAGE %s: %dx%d %s (%u ms)\n", ok ? "OK" : "FAIL", i.w, i.h, err.c_str(), (unsigned)(nowMs() - t)); }
   }
+  // preferences on FAT: written twice, read by another instance
+  a.set.size = 40; a.set.marginMm = 5; a.set.save();
+  a.set.size = 44; a.set.save();
+  { static Settings again; again.load(); Serial.printf("PREFS %s: size %d margin %d recent %u\n", again.size == 44 && again.marginMm == 5 ? "OK" : "FAIL", again.size, again.marginMm, (unsigned)again.recent.size()); }
+  Serial.println(readFile("/sd/paperito_cnfg/settings.toml").c_str());
+  if (DIR *c = opendir("/sd/paperito_cnfg/books")) { int k = 0; while (dirent *e = readdir(c)) { k++; Serial.printf("  book state %s\n", e->d_name); } closedir(c); }
+  { std::string err; bool ok = a.reader.open("/sd/links.epub", err); LinkTarget t; if (ok) t = a.reader.book->target(0, "notes.xhtml#n1"); Serial.printf("LINK %s: %s spine %d off %u\n", t.found && t.spine == 2 && t.off ? "OK" : "FAIL", t.full.c_str(), t.spine, (unsigned)t.off); }
   Serial.printf("DONE stack free %u, psram free %u, disk reads %u\n", (unsigned)uxTaskGetStackHighWaterMark(nullptr), (unsigned)ESP.getFreePsram(), (unsigned)nr);
   vTaskDelete(nullptr);
 }

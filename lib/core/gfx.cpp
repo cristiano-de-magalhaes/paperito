@@ -128,6 +128,14 @@ int uiParagraph(Canvas &c, Rect r, const std::string &s, int size, uint8_t st, A
     bool space = i && s[i - 1] == ' ';
     std::string word = s.substr(i, j - i), t = cur.empty() ? word : cur + (space ? " " : "") + word;
     if (!cur.empty() && textWidth(FONT_UI, st, size, t.data(), t.size()) > r.w) { flush(); t = word; }
+    while (textWidth(FONT_UI, st, size, t.data(), t.size()) > r.w) {   // a web address: cut it anywhere
+      const char *p = t.data(), *e = p + t.size(), *at = p;
+      while (p < e) { utf8Next(p, e); if (at > t.data() && textWidth(FONT_UI, st, size, t.data(), p - t.data()) > r.w) break; at = p; }
+      if (at >= e) break;
+      cur = t.substr(0, at - t.data());
+      t.erase(0, cur.size());
+      flush();
+    }
     cur = t;
     i = j < s.size() && s[j] == ' ' ? j + 1 : j;
   }
